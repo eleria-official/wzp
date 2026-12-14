@@ -18,6 +18,7 @@ export default function App() {
   const [profile, setProfile] = useState({ assistant_name: 'Zippy', avatar_url: DEFAULT_AVATAR });
   const [messages, setMessages] = useState([]);
   const [memories, setMemories] = useState([]);
+  const [memoryCount, setMemoryCount] = useState(0);
   const [conversations, setConversations] = useState([]);
   const [conversationId, setConversationId] = useState(null);
   const [googleConnected, setGoogleConnected] = useState(false);
@@ -60,6 +61,7 @@ export default function App() {
     if (!session) {
       setMessages([]);
       setMemories([]);
+      setMemoryCount(0);
       setConversations([]);
       setConversationId(null);
       return;
@@ -84,6 +86,7 @@ export default function App() {
       setProfile(p);
       setNameDraft(p.assistant_name);
       setMemories(workspace.memories || []);
+      setMemoryCount(workspace.memory_count ?? (workspace.memories || []).length);
       setGoogleConnected(Boolean(workspace.google_connected));
       setConversations(chats || []);
       if (chats?.length) await openConversation(chats[0].id, false);
@@ -102,6 +105,7 @@ export default function App() {
     try {
       const data = await api('/workspace');
       setMemories(data.memories || []);
+      setMemoryCount(data.memory_count ?? (data.memories || []).length);
       setProfile({
         assistant_name: data.profile?.assistant_name || 'Zippy',
         avatar_url: data.profile?.avatar_url || DEFAULT_AVATAR,
@@ -213,6 +217,7 @@ export default function App() {
     try {
       await api('/memories/' + encodeURIComponent(id), { method: 'DELETE' });
       setMemories((prev) => prev.filter((m) => m.id !== id));
+      setMemoryCount((count) => Math.max(0, count - 1));
     } catch (err) { setErrorMsg(err.message); }
   }
 
@@ -237,7 +242,7 @@ export default function App() {
 
   return <div className="min-h-screen bg-[#12110F] text-[#F2ECE1] flex flex-col">
     <header className="sticky top-0 z-20 bg-[#1C1915]/95 backdrop-blur border-b border-[#332E26] px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
-      <div className="flex items-center gap-3 min-w-0"><button type="button" onClick={() => setHistoryOpen(true)} title="Past conversations" className="p-2 rounded-xl bg-[#12110F] border border-[#332E26] hover:border-[#F3B233]"><MessageSquare className="w-4 h-4 text-[#F3B233]" /></button><img src={profile.avatar_url || DEFAULT_AVATAR} alt={profile.assistant_name} className="w-10 h-10 rounded-full object-cover bg-[#F2ECE1] border border-[#F3B233] shrink-0" /><div className="min-w-0"><div className="font-bold truncate">{profile.assistant_name}</div><p className="text-xs text-[#F2ECE1]/65">{memories.length} saved memories</p></div></div>
+      <div className="flex items-center gap-3 min-w-0"><button type="button" onClick={() => setHistoryOpen(true)} title="Past conversations" className="p-2 rounded-xl bg-[#12110F] border border-[#332E26] hover:border-[#F3B233]"><MessageSquare className="w-4 h-4 text-[#F3B233]" /></button><img src={profile.avatar_url || DEFAULT_AVATAR} alt={profile.assistant_name} className="w-10 h-10 rounded-full object-cover bg-[#F2ECE1] border border-[#F3B233] shrink-0" /><div className="min-w-0"><div className="font-bold truncate">{profile.assistant_name}</div><p className="text-xs text-[#F2ECE1]/65">{memoryCount} saved memories</p></div></div>
       <div className="flex items-center gap-2 shrink-0"><button type="button" onClick={newConversation} className="px-3 py-2 rounded-xl bg-[#12110F] border border-[#332E26] text-xs"><Plus className="inline w-4 h-4 mr-1 text-[#F3B233]" /><span className="hidden sm:inline">New chat</span></button><button type="button" onClick={() => setDrawerOpen(true)} className="px-3 py-2 rounded-xl bg-[#12110F] border border-[#332E26] text-xs"><Settings className="inline w-4 h-4 mr-1 text-[#F3B233]" /><span className="hidden sm:inline">Customize</span></button><button type="button" onClick={() => supabase.auth.signOut()} title="Sign out" className="p-2 rounded-xl bg-[#12110F] border border-[#332E26]"><LogOut className="w-4 h-4" /></button></div>
     </header>
     {statusMsg && <div className="bg-[#F3B233]/15 border-b border-[#F3B233]/30 px-4 py-2 text-center text-xs text-[#F3B233] flex items-center justify-center gap-2"><CheckCircle2 className="w-4 h-4" />{statusMsg}<button onClick={() => setStatusMsg('')}><X className="w-3 h-3" /></button></div>}
@@ -261,7 +266,7 @@ export default function App() {
       <div className="space-y-2"><label className="block text-xs uppercase tracking-wider text-[#F2ECE1]/70">Avatar</label><div className="flex items-center gap-4"><img src={profile.avatar_url || DEFAULT_AVATAR} alt="Avatar preview" className="w-16 h-16 rounded-full object-cover border-2 border-[#F3B233]" /><label className="cursor-pointer px-4 py-2.5 rounded-xl bg-[#12110F] border border-[#332E26] hover:border-[#F3B233] text-xs font-semibold flex items-center gap-2"><Upload className="w-4 h-4 text-[#F3B233]" />{uploadingAvatar ? 'Uploading...' : 'Upload Avatar'}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={uploadAvatar} className="hidden" disabled={uploadingAvatar} /></label></div><p className="text-[11px] text-[#F2ECE1]/40">PNG, JPEG, WebP, or GIF · Up to 5 MB</p></div>
       <div className="space-y-2"><label className="block text-xs uppercase tracking-wider text-[#F2ECE1]/70">Assistant Name</label><div className="flex gap-2"><input type="text" maxLength={40} value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-[#12110F] border border-[#332E26] text-sm focus:outline-none focus:border-[#F3B233]" /><button onClick={saveName} disabled={savingName || !nameDraft.trim()} className="px-4 py-2.5 rounded-xl bg-[#F3B233] text-[#12110F] font-bold text-xs disabled:opacity-50">{savingName ? 'Saving' : 'Save'}</button></div></div>
       <div className="space-y-2"><label className="block text-xs uppercase tracking-wider text-[#F2ECE1]/70">Google Workspace OAuth</label><a href={BACKEND_URL + '/auth/google/start?token=' + encodeURIComponent(session.access_token)} className="w-full px-4 py-3 rounded-xl bg-[#12110F] border border-[#332E26] hover:border-[#F3B233] flex items-center justify-between text-sm"><span><Link2 className="inline w-4 h-4 mr-2 text-[#F3B233]" />{googleConnected ? 'Reconnect Google' : 'Connect Google Account'}</span><span className="text-xs font-semibold text-[#F3B233]">Authorize →</span></a></div>
-      <div className="space-y-3"><div className="flex items-center gap-2"><Brain className="w-4 h-4 text-[#F3B233]" /><span className="text-xs uppercase tracking-wider text-[#F2ECE1]/70">Memory Bank ({memories.length})</span></div>{memories.length === 0 ? <p className="text-xs text-[#F2ECE1]/55 bg-[#12110F] border border-[#332E26] rounded-xl p-3">No memories saved yet. Share preferences or details in chat and {profile.assistant_name} will store them here.</p> : <div className="space-y-2">{memories.map((mem) => <div key={mem.id} className="p-3 rounded-xl bg-[#12110F] border border-[#332E26] flex items-start justify-between gap-2 text-xs"><span className="break-words">{mem.fact}</span><button onClick={() => deleteMemory(mem.id)} className="text-[#F2ECE1]/50 hover:text-red-400 shrink-0" title="Delete memory"><Trash2 className="w-3.5 h-3.5" /></button></div>)}</div>}</div>
+      <div className="space-y-3"><div className="flex items-center gap-2"><Brain className="w-4 h-4 text-[#F3B233]" /><span className="text-xs uppercase tracking-wider text-[#F2ECE1]/70">Memory Bank ({memoryCount})</span></div>{memories.length === 0 ? <p className="text-xs text-[#F2ECE1]/55 bg-[#12110F] border border-[#332E26] rounded-xl p-3">No memories saved yet. Share preferences or details in chat and {profile.assistant_name} will store them here.</p> : <div className="space-y-2">{memories.map((mem) => <div key={mem.id} className="p-3 rounded-xl bg-[#12110F] border border-[#332E26] flex items-start justify-between gap-2 text-xs"><span className="break-words">{mem.fact}</span><button onClick={() => deleteMemory(mem.id)} className="text-[#F2ECE1]/50 hover:text-red-400 shrink-0" title="Delete memory"><Trash2 className="w-3.5 h-3.5" /></button></div>)}</div>}</div>
     </div></div>}
   </div>;
 }
