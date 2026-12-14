@@ -181,6 +181,7 @@ export default function App() {
       const form = new FormData();
       form.append('message', text);
       form.append('conversation_id', chatId);
+      form.append('timezone', Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
       files.forEach((f) => form.append('files', f, f.name));
       const data = await api('/chat', { method: 'POST', body: form });
       setMessages((prev) => [...prev, { id: 'local-ai-' + Date.now(), role: 'assistant', content: data.reply }]);
