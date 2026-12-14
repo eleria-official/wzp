@@ -13,6 +13,7 @@ export default function App() {
   const [authTab, setAuthTab] = useState('signup');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [assistantNameDraft, setAssistantNameDraft] = useState('Zippy');
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
@@ -141,9 +142,13 @@ export default function App() {
     setAuthBusy(true);
     try {
       if (authTab === 'signup') {
-        const { data, error } = await supabase.auth.signUp({ email, password });
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: { data: { assistant_name: assistantNameDraft.trim() } },
+        });
         if (error) throw error;
-        if (!data.session) setStatusMsg('Account created! Check your inbox to confirm your email, then sign in.');
+        if (!data.session) setStatusMsg('Account created! Check your inbox to confirm your email, then sign in. Your assistant name will be saved when you first sign in.');
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
@@ -234,7 +239,7 @@ export default function App() {
       <div className="max-w-md w-full mx-auto my-8 bg-[#1C1915] border border-[#332E26] rounded-3xl p-7 sm:p-8 shadow-2xl">
         <div className="flex flex-col items-center text-center mb-6"><img src={DEFAULT_AVATAR} alt="Zippy Mascot" className="w-24 h-24 rounded-full object-cover bg-[#F2ECE1] border-2 border-[#F3B233] mb-4" /><h1 className="text-2xl sm:text-3xl font-bold">{authTab === 'signup' ? 'Create your Zippy account' : 'Welcome back to Zippy'}</h1><p className="text-sm text-[#F2ECE1]/70 mt-1.5">By <span className="text-[#F3B233] font-medium">Afternoon AI</span> · Renameable assistant, memory, and Google sync.</p></div>
         <div className="grid grid-cols-2 gap-1.5 bg-[#12110F] p-1.5 rounded-2xl border border-[#332E26] mb-6"><button type="button" onClick={() => { setAuthTab('signup'); setErrorMsg(''); setStatusMsg(''); }} className={'py-2.5 rounded-xl text-sm font-semibold ' + (authTab === 'signup' ? 'bg-[#F3B233] text-[#12110F]' : 'text-[#F2ECE1]/75')}><UserPlus className="inline w-4 h-4 mr-2" />Sign Up</button><button type="button" onClick={() => { setAuthTab('login'); setErrorMsg(''); setStatusMsg(''); }} className={'py-2.5 rounded-xl text-sm font-semibold ' + (authTab === 'login' ? 'bg-[#F3B233] text-[#12110F]' : 'text-[#F2ECE1]/75')}><LogIn className="inline w-4 h-4 mr-2" />Sign In</button></div>
-        <form onSubmit={handleAuthSubmit} className="space-y-4"><div><label className="block text-xs mb-1.5">Email</label><input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@afternoon.ai" className="w-full px-4 py-3 rounded-xl bg-[#12110F] border border-[#332E26] focus:outline-none focus:border-[#F3B233]" /></div><div><label className="block text-xs mb-1.5">Password</label><input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" className="w-full px-4 py-3 rounded-xl bg-[#12110F] border border-[#332E26] focus:outline-none focus:border-[#F3B233]" /></div>
+        <form onSubmit={handleAuthSubmit} className="space-y-4">{authTab === 'signup' && <div><label className="block text-xs mb-1.5">What would you like to name your assistant?</label><input type="text" required maxLength={40} value={assistantNameDraft} onChange={(e) => setAssistantNameDraft(e.target.value)} placeholder="Zippy" className="w-full px-4 py-3 rounded-xl bg-[#12110F] border border-[#332E26] focus:outline-none focus:border-[#F3B233]" /><p className="text-[11px] text-[#F2ECE1]/45 mt-1">You can change this anytime in Customize.</p></div>}<div><label className="block text-xs mb-1.5">Email</label><input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@afternoon.ai" className="w-full px-4 py-3 rounded-xl bg-[#12110F] border border-[#332E26] focus:outline-none focus:border-[#F3B233]" /></div><div><label className="block text-xs mb-1.5">Password</label><input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" className="w-full px-4 py-3 rounded-xl bg-[#12110F] border border-[#332E26] focus:outline-none focus:border-[#F3B233]" /></div>
           {errorMsg && <p className="text-xs text-red-400 bg-red-950/40 border border-red-900/60 rounded-xl px-3 py-2">{errorMsg}</p>}{statusMsg && <p className="text-xs text-[#F3B233] bg-[#F3B233]/10 border border-[#F3B233]/30 rounded-xl px-3 py-2">{statusMsg}</p>}
           <button type="submit" disabled={authBusy} className="w-full py-3 rounded-xl bg-[#F3B233] text-[#12110F] font-bold text-sm disabled:opacity-60">{authBusy ? 'Working...' : authTab === 'signup' ? 'Create Afternoon AI Account' : 'Sign In to Zippy'}</button></form>
       </div><footer className="text-center text-xs text-[#F2ECE1]/50">Afternoon AI · Built with Cream, Marigold &amp; Dark Mode</footer>
